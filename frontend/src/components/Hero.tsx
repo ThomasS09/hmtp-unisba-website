@@ -1,8 +1,10 @@
-import logo from '../assets/logo.jpg'
+import logoLokal from '../assets/logo.jpg'
 import { useSiteData } from '../hooks/useSiteData'
 
 export default function Hero() {
   const { data } = useSiteData()
+  // Logo kabinet dari admin; berkas lokal hanya cadangan.
+  const logo = data?.cabinet?.logo_url || logoLokal
   // Teks beranda diganti dari admin; nilai di sini hanya cadangan.
   const s = data?.settings ?? {}
   const judul = s.hero_title || 'HMTP UNISBA'

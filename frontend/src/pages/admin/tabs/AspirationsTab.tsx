@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import type { Aspiration } from '../../../types'
 
+// Harus sama dengan `in:` di AspirationController@store, kalau tidak kategori
+// yang tampil di sini tidak bisa dipilih pengurus.
+const KATEGORI = ['Semua', 'Saran', 'Kritik', 'Akademik', 'Kegiatan', 'Fasilitas', 'Organisasi', 'Lainnya']
+
 interface Props {
   aspirations: Aspiration[]
   onExport: () => void
@@ -91,7 +95,7 @@ export default function AspirationsTab({ aspirations, onExport, onDetail, onTogg
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-          {['Semua', 'Saran', 'Kritik', 'Akademik', 'Fasilitas'].map((cat) => (
+          {KATEGORI.map((cat) => (
             <button
               key={cat}
               onClick={() => ubahFilter(cat)}
@@ -168,14 +172,16 @@ export default function AspirationsTab({ aspirations, onExport, onDetail, onTogg
                   <td className="py-3.5 px-4">
                     <button
                       onClick={() => onToggleStatus(item)}
-                      title="Klik untuk ubah status"
+                      title="Klik untuk ubah status: Pending → Selesai → Arsip"
                       className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border cursor-pointer transition-all ${
                         item.status === 'Selesai'
                           ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
-                          : 'bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20'
+                          : item.status === 'Arsip'
+                            ? 'bg-white/5 border-white/20 text-gray-400 hover:bg-white/10'
+                            : 'bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20'
                       }`}
                     >
-                      {item.status === 'Selesai' ? '✓ Selesai' : '⏳ Pending'}
+                      {item.status === 'Selesai' ? '✓ Selesai' : item.status === 'Arsip' ? '📦 Arsip' : '⏳ Pending'}
                     </button>
                   </td>
                   <td className="py-3.5 px-4 text-gray-500 whitespace-nowrap text-[11px]">

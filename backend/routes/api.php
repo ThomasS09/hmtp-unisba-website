@@ -54,6 +54,8 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::get('/profile-items', [ProfileItemController::class, 'index'])->middleware('throttle:60,1');
     Route::post('/profile-items', [ProfileItemController::class, 'store'])->middleware('throttle:60,1');
     Route::put('/profile-items/{id}', [ProfileItemController::class, 'update'])->middleware('throttle:60,1');
+    // Multipart (foto timeline): POST + _method=PUT tidak sampai ke rute PUT saja.
+    Route::post('/profile-items/{id}', [ProfileItemController::class, 'update'])->middleware('throttle:60,1');
     Route::delete('/profile-items/{id}', [ProfileItemController::class, 'destroy'])->middleware('throttle:60,1');
 
     // Admin Pengaturan Beranda (teks hero)

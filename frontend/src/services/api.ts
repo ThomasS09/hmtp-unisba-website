@@ -15,6 +15,7 @@ import type {
   Member,
   Program,
   Contact,
+  User,
 } from '../types'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
@@ -147,6 +148,13 @@ export const changeAdminPassword = async (data: {
   return response.data
 }
 
+// Profil admin yang sedang login. Dipakai ProtectedRoute untuk memastikan token
+// masih berlaku, bukan cuma ada di localStorage.
+export const getMe = async (): Promise<{ user: User }> => {
+  const response = await apiClient.get<{ success: boolean; user: User }>('/me')
+  return response.data
+}
+
 // Protected Aspirations Management
 export const getAspirations = async (params: Record<string, unknown> = {}): Promise<Aspiration[]> => {
   const response = await apiClient.get<PaginatedResponse<Aspiration[]>>('/aspirations', { params })
@@ -213,24 +221,39 @@ export const updateSiteSettings = async (settings: SiteSettings): Promise<SiteSe
 }
 
 // Admin: Profil (visi/misi & narasi halaman)
+// Payload butir profil memakai FormData agar foto timeline bisa diunggah.
+const profileForm = (data: ProfileItemInput, image?: File | null): FormData => {
+  const form = new FormData()
+  Object.entries(data).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) form.append(key, String(value))
+  })
+  if (image) form.append('image', image)
+  return form
+}
+
 export const getProfileItems = async (): Promise<ProfileItem[]> => {
   const response = await apiClient.get<ApiResponse<ProfileItem[]>>('/profile-items')
   return response.data.data ?? []
 }
 
 export const createProfileItem = async (
-  data: ProfileItemInput
+  data: ProfileItemInput,
+  image?: File | null
 ): Promise<ApiResponse<ProfileItem>> => {
-  const response = await apiClient.post<ApiResponse<ProfileItem>>('/profile-items', data)
+  const response = await apiClient.post<ApiResponse<ProfileItem>>('/profile-items', profileForm(data, image))
   invalidateSiteDataCache()
   return response.data
 }
 
 export const updateProfileItem = async (
   id: number,
-  data: ProfileItemInput
+  data: ProfileItemInput,
+  image?: File | null
 ): Promise<ApiResponse<ProfileItem>> => {
-  const response = await apiClient.put<ApiResponse<ProfileItem>>(`/profile-items/${id}`, data)
+  // POST + _method karena PHP tidak membaca file dari body PUT multipart.
+  const form = profileForm(data, image)
+  form.append('_method', 'PUT')
+  const response = await apiClient.post<ApiResponse<ProfileItem>>(`/profile-items/${id}`, form)
   invalidateSiteDataCache()
   return response.data
 }

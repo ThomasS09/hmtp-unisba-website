@@ -32,9 +32,12 @@ const KATEGORI = [
   { value: 'Lainnya', label: 'Lainnya' },
 ]
 
-// Akun dari /api/site (tab Kontak). Nomor WhatsApp belum punya kolom di tabel
-// contact, jadi masih tetap di sini sampai pengurus memintanya dikelola.
-const WHATSAPP = { handle: '+62 812-1414-1983', url: 'https://wa.me/6281214141983' }
+// Nomor WhatsApp & tautan Google Form sekarang dari tab Kontak; nilai di sini
+// hanya cadangan kalau pengurus belum mengisinya.
+const WA_CADANGAN = { handle: '+62 812-1414-1983', url: 'https://wa.me/6281214141983' }
+
+// "wa.me" hanya menerima angka: +62 812-1414-1983 → 6281214141983.
+const tautanWa = (nomor: string) => `https://wa.me/${nomor.replace(/\D/g, '').replace(/^0/, '62')}`
 
 const akunMedsos = (contact: Contact | null | undefined): SocialChannel[] => {
   const url = (nilai: string, dasar: string) =>
@@ -85,8 +88,8 @@ const akunMedsos = (contact: Contact | null | undefined): SocialChannel[] => {
 
   daftar.push({
     name: 'WhatsApp Humas',
-    handle: WHATSAPP.handle,
-    url: WHATSAPP.url,
+    handle: contact?.whatsapp || WA_CADANGAN.handle,
+    url: contact?.whatsapp ? tautanWa(contact.whatsapp) : WA_CADANGAN.url,
     icon: '📞',
     color: 'hover:border-emerald-500/40 hover:shadow-[0_0_30px_rgba(16,185,129,0.15)] hover:text-emerald-400',
   })
@@ -98,6 +101,8 @@ export default function AspirationContact() {
   const { data } = useSiteData()
   const socialChannels = akunMedsos(data?.contact)
   const [formData, setFormData] = useState<AspirationInput>(initialFormData)
+  // Honeypot: kolom tersembunyi; hanya bot yang mengisinya (ditolak backend).
+  const [jebakan, setJebakan] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -108,9 +113,10 @@ export default function AspirationContact() {
     setErrorMessage('')
     
     try {
-      await submitAspiration(formData)
+      await submitAspiration({ ...formData, website_url: jebakan })
       setSubmitted(true)
       setFormData(initialFormData)
+      setJebakan('')
       setTimeout(() => {
         setSubmitted(false)
       }, 5000)
@@ -158,6 +164,20 @@ export default function AspirationContact() {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
+                  {/* Jebakan bot: disembunyikan dari pembaca layar & keyboard. */}
+                  <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+                    <label htmlFor="aspirasi-website">Website</label>
+                    <input
+                      type="text"
+                      id="aspirasi-website"
+                      name="website_url"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={jebakan}
+                      onChange={(e) => setJebakan(e.target.value)}
+                    />
+                  </div>
+
                   <div className="flex items-start gap-3 p-4 rounded-xl bg-white/[0.02] border border-white/10">
                     <input
                       type="checkbox"
@@ -261,7 +281,7 @@ export default function AspirationContact() {
                 <p className="font-inter text-xs text-gray-400 mt-1 max-w-sm">Anda juga dapat mengirimkan aspirasi melalui form Google Docs terstruktur kami.</p>
               </div>
               <a
-                href="https://docs.google.com/forms"
+                href={data?.contact?.google_form || 'https://docs.google.com/forms'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-6 py-3 bg-white/5 border border-white/10 hover:border-primary hover:bg-primary/10 text-white hover:text-primary font-inter text-xs font-bold rounded-lg transition-all duration-300 text-center whitespace-nowrap cursor-pointer"

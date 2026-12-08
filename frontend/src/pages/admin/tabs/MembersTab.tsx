@@ -17,6 +17,7 @@ interface Props {
 export default function MembersTab({ showToast }: Props) {
   const [members, setMembers] = useState<Member[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
+  const [cabinets, setCabinets] = useState<Cabinet[]>([])
   const [activeCabinetId, setActiveCabinetId] = useState<number | undefined>(undefined)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -39,15 +40,13 @@ export default function MembersTab({ showToast }: Props) {
   const loadData = useCallback(async () => {
     setLoading(true)
     try {
-      const [mList, dList, cList] = await Promise.all([
-        getMembers(),
-        getDepartments(),
-        getCabinets(),
-      ])
-      setMembers(mList)
+      // Urutan penting: pengurus difilter per kabinet, jadi kabinet dulu.
+      const [dList, cList] = await Promise.all([getDepartments(), getCabinets()])
       setDepartments(dList)
+      setCabinets(cList)
       const activeCab = cList.find((c: Cabinet) => c.is_active) ?? cList[0]
       if (activeCab) setActiveCabinetId(activeCab.id)
+      setMembers(await getMembers(activeCab ? { cabinet_id: activeCab.id } : {}))
     } catch (e) {
       console.error(e)
       showToast(pesanError(e, 'Gagal memuat data pengurus'), 'error')
@@ -55,6 +54,19 @@ export default function MembersTab({ showToast }: Props) {
       setLoading(false)
     }
   }, [showToast])
+
+  // Ganti kabinet (termasuk arsip): muat pengurus milik kabinet itu saja.
+  const pilihKabinet = async (id: number) => {
+    setActiveCabinetId(id)
+    setLoading(true)
+    try {
+      setMembers(await getMembers({ cabinet_id: id }))
+    } catch (e) {
+      showToast(pesanError(e, 'Gagal memuat data pengurus'), 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
     loadData()
@@ -154,19 +166,34 @@ export default function MembersTab({ showToast }: Props) {
             Data foto, jabatan, dan NPM pengurus (NPM hanya terlihat di dashboard admin).
           </p>
         </div>
-        <div className="flex bg-white/5 p-1 rounded-xl border border-white/10 text-xs">
-          {(['Semua', 'Pengurus Inti', 'Ketua Bidang'] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setFilterKelompok(k)}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
-                filterKelompok === k ? 'bg-primary text-black' : 'text-gray-300 hover:text-white'
-              }`}
-            >
-              {k}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          {/* Kabinet arsip juga bisa dibuka supaya pengurusnya masih bisa diperbaiki. */}
+          <select
+            aria-label="Pilih kabinet"
+            value={activeCabinetId ?? ''}
+            onChange={(e) => pilihKabinet(Number(e.target.value))}
+            className="px-3 py-2 bg-[#1a1a1a] border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-primary cursor-pointer"
+          >
+            {cabinets.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.period}){c.is_active ? ' — aktif' : ''}
+              </option>
+            ))}
+          </select>
+          <div className="flex bg-white/5 p-1 rounded-xl border border-white/10 text-xs">
+            {(['Semua', 'Pengurus Inti', 'Ketua Bidang'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setFilterKelompok(k)}
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                  filterKelompok === k ? 'bg-primary text-black' : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

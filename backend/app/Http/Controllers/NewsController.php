@@ -23,9 +23,13 @@ class NewsController extends Controller
             'per_page' => 'nullable|integer|min:1|max:100',
         ]);
 
-        $params = $this->getPaginationParams();
+        $params = $this->getPaginationParams(['id', 'created_at', 'title', 'category', 'date']);
 
-        $query = News::query();
+        $query = News::query()
+            ->orderBy($params['sort_by'], $params['sort_order'])
+            // Tie-breaker: created_at seeder bisa sama, tanpa ini urutan halaman
+            // 1 dan 2 tidak stabil sehingga artikel terlewat/berulang.
+            ->orderByDesc('id');
 
         if (isset($validated['category']) && $validated['category'] !== 'Semua') {
             $query->where('category', strip_tags($validated['category']));
@@ -102,7 +106,7 @@ class NewsController extends Controller
             'category' => strip_tags($validated['category']),
             'author' => isset($validated['author']) ? strip_tags($validated['author']) : 'Humas HMTP',
             'excerpt' => strip_tags($validated['excerpt']),
-            'content' => strip_tags($validated['content'], '<p><br><strong><em><ul><ol><li><a><h1><h2><h3><blockquote>'),
+            'content' => strip_tags($validated['content']), // dirender sebagai teks polos; tag/atribut HTML tidak berguna dan berisiko
             'date' => now()->translatedFormat('d F Y'),
             'read_time' => isset($validated['read_time']) ? strip_tags($validated['read_time']) : '3 menit',
             'gradient' => isset($validated['gradient']) ? strip_tags($validated['gradient']) : 'from-amber-600/30 to-yellow-500/25',
@@ -136,12 +140,7 @@ class NewsController extends Controller
         // Sanitize fields if present
         $updateData = [];
         foreach ($validated as $key => $value) {
-            if ($key === 'content') {
-                // Allow safe HTML tags in content
-                $updateData[$key] = strip_tags($value, '<p><br><strong><em><ul><ol><li><a><h1><h2><h3><blockquote>');
-            } else {
-                $updateData[$key] = strip_tags($value);
-            }
+            $updateData[$key] = strip_tags($value);
         }
 
         $article->update($updateData);

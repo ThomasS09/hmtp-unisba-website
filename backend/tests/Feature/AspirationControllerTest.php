@@ -115,9 +115,43 @@ class AspirationControllerTest extends TestCase
     }
 
     /** @test */
+    public function sort_by_kolom_asal_tidak_menghasilkan_error_server()
+    {
+        Sanctum::actingAs(User::factory()->create(['is_admin' => true]));
+        Aspiration::factory()->create();
+
+        $this->getJson('/api/aspirations?sort_by=kolom_asal')->assertStatus(200);
+        $this->getJson('/api/aspirations?sort_by=status&sort_order=asc')->assertStatus(200);
+    }
+
+    /** @test */
     public function guest_cannot_access_admin_aspiration_routes()
     {
         $response = $this->getJson('/api/aspirations');
         $response->assertStatus(401);
+    }
+
+    /** @test */
+    public function honeypot_yang_terisi_tidak_menyimpan_aspirasi()
+    {
+        $this->postJson('/api/aspirations', [
+            'category' => 'Saran',
+            'message' => 'Pesan bot yang mengisi kolom jebakan tersembunyi.',
+            'website_url' => 'http://spam.example',
+        ])->assertStatus(201);
+
+        // Balasan sama seperti sukses supaya bot tidak belajar, tapi tidak tersimpan.
+        $this->assertDatabaseCount('aspirations', 0);
+    }
+
+    /** @test */
+    public function nama_anonim_tetap_divalidasi_huruf()
+    {
+        $this->postJson('/api/aspirations', [
+            'is_anonymous' => true,
+            'name' => '<script>alert(1)</script>',
+            'category' => 'Saran',
+            'message' => 'Pesan anonim dengan nama berisi karakter terlarang.',
+        ])->assertStatus(422)->assertJsonValidationErrors('name');
     }
 }

@@ -55,13 +55,19 @@ const BIDANG_META: Record<string, { icon: string; tugas: string }> = {
 const meta = (slug: string) => BIDANG_META[slug.replace(/^bidang-/, '')] ?? { icon: '📌', tugas: '' }
 
 function PengurusCard({ member }: { member: Member }) {
+  // Foto bisa 404 (file belum diunggah / storage:link belum jalan): jatuh ke
+  // inisial, jangan biarkan kartu menampilkan gambar rusak.
+  const [fotoRusak, setFotoRusak] = useState(false)
+  const pakaiFoto = !!member.photo_url && !fotoRusak
+
   return (
     <div className="glass-panel p-6 rounded-2xl hover:border-primary/30 hover:shadow-[0_0_30px_rgba(255,212,0,0.05)] transition-all duration-300 text-center">
-      {member.photo_url ? (
+      {pakaiFoto ? (
         <img
-          src={member.photo_url}
+          src={member.photo_url!}
           alt={member.name}
           loading="lazy"
+          onError={() => setFotoRusak(true)}
           className="w-24 h-24 rounded-full object-cover object-top mx-auto mb-4 border-2 border-primary/40"
         />
       ) : (
@@ -154,7 +160,13 @@ export default function Structure() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {departments.map((bidang) => {
-              const info = meta(bidang.slug)
+              // Ikon & penjelasan dari admin menang; BIDANG_META hanya cadangan
+              // untuk data lama yang belum diisi.
+              const cadangan = meta(bidang.slug)
+              const info = {
+                icon: bidang.icon || cadangan.icon,
+                tugas: bidang.description || cadangan.tugas,
+              }
               const items = programs.filter((p) => p.department_slug === bidang.slug)
 
               const terbuka = activeBidang === bidang.slug

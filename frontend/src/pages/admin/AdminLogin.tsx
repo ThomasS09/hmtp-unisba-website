@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ChangeEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { loginAdmin } from '../../services/api'
-import logo from '../../assets/logo.jpg'
+import { useSiteData } from '../../hooks/useSiteData'
+import logoLokal from '../../assets/logo.jpg'
 
 interface LoginFormData {
   email: string
@@ -10,6 +11,10 @@ interface LoginFormData {
 
 export default function AdminLogin() {
   const navigate = useNavigate()
+  const { data } = useSiteData()
+  // Logo & nama kabinet dari admin; berkas lokal hanya cadangan.
+  const logo = data?.cabinet?.logo_url || logoLokal
+  const kabinet = data?.cabinet?.name || 'Adhikara Karsa'
   const [formData, setFormData] = useState<LoginFormData>({
     email: '',
     password: '',
@@ -164,7 +169,7 @@ export default function AdminLogin() {
 
         {/* Footer info */}
         <p className="text-center font-inter text-[11px] text-gray-500 mt-6">
-          &copy; {2026} HMTP UNISBA &bull; Adhikara Karsa Cabinet
+          &copy; {new Date().getFullYear()} HMTP UNISBA &bull; {kabinet} Cabinet
         </p>
       </div>
     </div>

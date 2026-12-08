@@ -12,6 +12,9 @@ class Contact extends Model
     protected $fillable = [
         'website',
         'email',
+        'whatsapp',
+        'google_form',
+        'address',
         'instagram',
         'tiktok',
         'youtube',

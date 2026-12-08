@@ -169,4 +169,35 @@ class NewsControllerTest extends TestCase
 
         $response->assertStatus(401);
     }
+
+    /**
+     * "Muat Berita Lainnya" melanjutkan tepat setelah 10 kartu /site. Tanpa
+     * urutan yang sama, halaman 2 mengulang atau melewatkan artikel.
+     *
+     * @test
+     */
+    public function urutan_halaman_news_konsisten_dengan_sepuluh_berita_situs()
+    {
+        // created_at sama semua: hanya tie-breaker id yang menentukan urutan.
+        News::factory()->count(15)->create(['created_at' => '2026-01-01 00:00:00']);
+
+        $situs = $this->getJson('/api/site')->json('data.news');
+        $halaman1 = $this->getJson('/api/news?per_page=10&page=1')->json('data.data');
+        $halaman2 = $this->getJson('/api/news?per_page=10&page=2')->json('data.data');
+
+        $this->assertCount(10, $situs);
+        $this->assertSame(
+            array_column($situs, 'id'),
+            array_column($halaman1, 'id'),
+            '10 berita /site harus sama dan seurutan dengan halaman 1 /api/news'
+        );
+
+        // Halaman 2 tidak boleh mengulang artikel halaman 1, dan harus lanjut
+        // ke id yang lebih kecil (terbaru → terlama).
+        $idHalaman1 = array_column($halaman1, 'id');
+        $idHalaman2 = array_column($halaman2, 'id');
+        $this->assertCount(5, $idHalaman2);
+        $this->assertEmpty(array_intersect($idHalaman1, $idHalaman2));
+        $this->assertLessThan(min($idHalaman1), max($idHalaman2));
+    }
 }

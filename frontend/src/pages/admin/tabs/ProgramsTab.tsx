@@ -20,6 +20,7 @@ const STATUS_OPTIONS = ['Rencana', 'Berjalan', 'Selesai'] as const
 export default function ProgramsTab({ showToast }: Props) {
   const [programs, setPrograms] = useState<Program[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
+  const [cabinets, setCabinets] = useState<Cabinet[]>([])
   const [activeCabinetId, setActiveCabinetId] = useState<number | undefined>(undefined)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -42,15 +43,13 @@ export default function ProgramsTab({ showToast }: Props) {
   const loadData = useCallback(async () => {
     setLoading(true)
     try {
-      const [pList, dList, cList] = await Promise.all([
-        getPrograms(),
-        getDepartments(),
-        getCabinets(),
-      ])
-      setPrograms(pList)
+      // Proker juga difilter per kabinet: arsip lama tidak ikut tampil.
+      const [dList, cList] = await Promise.all([getDepartments(), getCabinets()])
       setDepartments(dList)
+      setCabinets(cList)
       const activeCab = cList.find((c: Cabinet) => c.is_active) ?? cList[0]
       if (activeCab) setActiveCabinetId(activeCab.id)
+      setPrograms(await getPrograms(activeCab ? { cabinet_id: activeCab.id } : {}))
     } catch (e) {
       console.error(e)
       showToast(pesanError(e, 'Gagal memuat data program kerja'), 'error')
@@ -58,6 +57,19 @@ export default function ProgramsTab({ showToast }: Props) {
       setLoading(false)
     }
   }, [showToast])
+
+  // Ganti kabinet (termasuk arsip): muat proker milik kabinet itu saja.
+  const pilihKabinet = async (id: number) => {
+    setActiveCabinetId(id)
+    setLoading(true)
+    try {
+      setPrograms(await getPrograms({ cabinet_id: id }))
+    } catch (e) {
+      showToast(pesanError(e, 'Gagal memuat data program kerja'), 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
     loadData()
@@ -154,6 +166,19 @@ export default function ProgramsTab({ showToast }: Props) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
+          {/* Kabinet arsip juga bisa dibuka supaya prokernya masih bisa diperbaiki. */}
+          <select
+            aria-label="Pilih kabinet"
+            value={activeCabinetId ?? ''}
+            onChange={(e) => pilihKabinet(Number(e.target.value))}
+            className="px-3 py-1.5 bg-black/60 border border-white/10 rounded-xl text-white text-xs focus:outline-none"
+          >
+            {cabinets.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.period}){c.is_active ? ' — aktif' : ''}
+              </option>
+            ))}
+          </select>
           <select
             aria-label="Saring berdasarkan jenis"
             value={filterType}

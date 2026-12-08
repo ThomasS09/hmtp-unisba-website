@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import logo from '../assets/logo.jpg'
+import logoLokal from '../assets/logo.jpg'
 import { useSiteData } from '../hooks/useSiteData'
 
 interface ElementItem {
@@ -73,6 +73,8 @@ const elements: ElementItem[] = [
 export default function LogoMeaning() {
   const [activeElement, setActiveElement] = useState<string | null>(null)
   const { data } = useSiteData()
+  // Logo kabinet dari admin; berkas lokal hanya cadangan.
+  const logo = data?.cabinet?.logo_url || logoLokal
   // Narasi tambahan dari admin; blok bawaan tetap jadi fallback.
   const narasi = data?.profile?.logo ?? []
 

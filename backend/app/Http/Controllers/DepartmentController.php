@@ -69,9 +69,13 @@ class DepartmentController extends Controller
                 Rule::unique('departments', 'name')->ignore($ignoreId),
             ],
             'sort_order' => 'nullable|integer|min:0',
+            'icon' => 'nullable|string|max:16',
+            'description' => 'nullable|string|max:1000',
         ], [
             'name.required' => 'Nama bidang wajib diisi.',
             'name.unique' => 'Nama bidang sudah terdaftar.',
+            'icon.max' => 'Ikon maksimal 16 karakter (satu emoji).',
+            'description.max' => 'Penjelasan maksimal 1000 karakter.',
         ]);
     }
 }

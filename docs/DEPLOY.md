@@ -118,6 +118,15 @@ server {
     root /var/www/hmtp/frontend-dist;
     index index.html;
 
+    # Header keamanan. Vercel mengirim ini lewat vercel.json; Nginx sendiri
+    # harus menyetelnya manual. `always` = ikut terkirim pada respons galat.
+    # CSP: React butuh 'unsafe-inline' untuk style bawaan Tailwind inline.
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://api.hmtpunisba.or.id; frame-ancestors 'self'; base-uri 'self'; form-action 'self'" always;
+
     # Wajib: rute React (/admin/dashboard, /kebijakan-privasi) tidak punya
     # berkas fisik. Tanpa baris ini, refresh di rute tersebut menghasilkan 404.
     location / {
@@ -147,8 +156,8 @@ server {
         fastcgi_param DOCUMENT_ROOT /var/www/hmtp/backend/public;
     }
 
-    # Foto pengurus hasil storage:link
-    location /storage/ {
+    # Foto pengurus hasil storage:link. `^~` mencegahnya jatuh ke blok `\.php$`.
+    location ^~ /storage/ {
         alias /var/www/hmtp/backend/storage/app/public/;
         expires 30d;
     }
@@ -181,7 +190,11 @@ server {
     index index.php;
 
     location / { try_files $uri $uri/ /index.php?$query_string; }
-    location /storage/ { alias /var/www/hmtp/backend/storage/app/public/; expires 30d; }
+
+    # Header keamanan untuk API (respons JSON, bukan HTML).
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    location ^~ /storage/ { alias /var/www/hmtp/backend/storage/app/public/; expires 30d; }
     location ~ \.php$ {
         include snippets/fastcgi-php.conf;
         fastcgi_pass unix:/run/php/php8.2-fpm.sock;

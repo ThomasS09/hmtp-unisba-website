@@ -13,7 +13,7 @@ export default function DepartmentsTab({ showToast }: Props) {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
-  const [formData, setFormData] = useState({ name: '', sort_order: 0 })
+  const [formData, setFormData] = useState({ name: '', sort_order: 0, icon: '', description: '' })
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -33,7 +33,7 @@ export default function DepartmentsTab({ showToast }: Props) {
 
   const resetForm = () => {
     setEditingId(null)
-    setFormData({ name: '', sort_order: 0 })
+    setFormData({ name: '', sort_order: 0, icon: '', description: '' })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,6 +44,8 @@ export default function DepartmentsTab({ showToast }: Props) {
       const payload = {
         name: formData.name.trim(),
         sort_order: Number(formData.sort_order) || 0,
+        icon: formData.icon.trim() || null,
+        description: formData.description.trim() || null,
       }
       if (editingId) {
         await updateDepartment(editingId, payload)
@@ -85,7 +87,7 @@ export default function DepartmentsTab({ showToast }: Props) {
         <p className="text-xs font-semibold uppercase text-primary">
           {editingId ? '✏️ Ubah Bidang' : '➕ Tambah Bidang Baru'}
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div className="sm:col-span-2 space-y-1.5">
             <label className="text-xs font-semibold uppercase text-gray-300" htmlFor="field-departmentstab-1">Nama Bidang</label>
             <input
@@ -106,6 +108,28 @@ export default function DepartmentsTab({ showToast }: Props) {
               value={formData.sort_order}
               onChange={(e) => setFormData({ ...formData, sort_order: Number(e.target.value) })}
               className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-xs sm:text-sm focus:border-primary/50 focus:outline-none"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold uppercase text-gray-300" htmlFor="field-departmentstab-3">Ikon (emoji)</label>
+            <input
+              id="field-departmentstab-3"
+              type="text"
+              value={formData.icon}
+              onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
+              placeholder="📌"
+              className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-xs sm:text-sm focus:border-primary/50 focus:outline-none"
+            />
+          </div>
+          <div className="sm:col-span-2 space-y-1.5">
+            <label className="text-xs font-semibold uppercase text-gray-300" htmlFor="field-departmentstab-4">Penjelasan Bidang</label>
+            <textarea
+              id="field-departmentstab-4"
+              rows={2}
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              placeholder="Tugas singkat bidang ini di halaman publik..."
+              className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-xs sm:text-sm focus:border-primary/50 focus:outline-none resize-none"
             />
           </div>
         </div>
@@ -145,7 +169,12 @@ export default function DepartmentsTab({ showToast }: Props) {
                   type="button"
                   onClick={() => {
                     setEditingId(dept.id)
-                    setFormData({ name: dept.name, sort_order: dept.sort_order })
+                    setFormData({
+                      name: dept.name,
+                      sort_order: dept.sort_order,
+                      icon: dept.icon || '',
+                      description: dept.description || '',
+                    })
                   }}
                   className="px-3 py-1 text-[11px] font-semibold rounded-lg bg-white/5 hover:bg-primary/20 text-gray-200 hover:text-primary transition-all"
                 >

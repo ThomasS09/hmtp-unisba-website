@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\ProfileItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use App\Http\Controllers\Traits\ApiResponse;
 
 class ProfileItemController extends Controller
 {
     use ApiResponse;
+
+    /** Batas ukuran foto butir (KB). */
+    private const IMAGE_MAX_KB = 4096;
 
     public function index(Request $request)
     {
@@ -26,6 +30,11 @@ class ProfileItemController extends Controller
     {
         $validated = $this->validateItem($request);
 
+        if ($request->hasFile('image')) {
+            $validated['image_path'] = $request->file('image')->store('timeline', 'public');
+        }
+        unset($validated['image']);
+
         $item = ProfileItem::create($validated);
 
         return $this->successResponse($item, 'Butir profil berhasil ditambahkan.', 201);
@@ -39,7 +48,17 @@ class ProfileItemController extends Controller
             return $this->notFoundResponse('Butir profil tidak ditemukan');
         }
 
-        $item->update($this->validateItem($request));
+        $validated = $this->validateItem($request);
+
+        if ($request->hasFile('image')) {
+            if ($item->image_path) {
+                Storage::disk('public')->delete($item->image_path);
+            }
+            $validated['image_path'] = $request->file('image')->store('timeline', 'public');
+        }
+        unset($validated['image']);
+
+        $item->update($validated);
 
         return $this->successResponse($item, 'Butir profil berhasil diperbarui.');
     }
@@ -50,6 +69,10 @@ class ProfileItemController extends Controller
 
         if (! $item) {
             return $this->notFoundResponse('Butir profil tidak ditemukan');
+        }
+
+        if ($item->image_path) {
+            Storage::disk('public')->delete($item->image_path);
         }
 
         $item->delete();
@@ -67,12 +90,16 @@ class ProfileItemController extends Controller
             'subheading' => 'nullable|string|max:160',
             'note' => 'nullable|string|max:200',
             'sort_order' => 'nullable|integer|min:0',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:' . self::IMAGE_MAX_KB,
         ], [
             'type.required' => 'Jenis butir wajib dipilih.',
             'type.in' => 'Jenis butir tidak valid.',
             'body.required' => 'Isi butir wajib diisi.',
             'body.min' => 'Isi butir minimal 5 karakter.',
             'body.max' => 'Isi butir maksimal 2000 karakter.',
+            'image.image' => 'Foto harus berupa gambar.',
+            'image.mimes' => 'Foto harus berformat jpg, jpeg, png, atau webp.',
+            'image.max' => 'Ukuran foto maksimal 4 MB.',
         ]);
 
         // Butir berstruktur tampil sebagai kartu; tanpa judul kartunya kosong.

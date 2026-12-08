@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   getCabinets,
   updateCabinet,
@@ -23,6 +23,9 @@ export default function CabinetTab({ showToast }: Props) {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [formData, setFormData] = useState(FORM_KOSONG)
+  const [logo, setLogo] = useState<File | null>(null)
+  const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -40,6 +43,7 @@ export default function CabinetTab({ showToast }: Props) {
             name_meaning: aktif.name_meaning || '',
             is_active: aktif.is_active,
           })
+          setLogoUrl(aktif.logo_url ?? null)
         }
       }
     } catch (e) {
@@ -61,11 +65,17 @@ export default function CabinetTab({ showToast }: Props) {
       name_meaning: c.name_meaning || '',
       is_active: c.is_active,
     })
+    setLogo(null)
+    setLogoUrl(c.logo_url ?? null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const mulaiBaru = () => {
     setEditingId(null)
     setFormData(FORM_KOSONG)
+    setLogo(null)
+    setLogoUrl(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -82,14 +92,19 @@ export default function CabinetTab({ showToast }: Props) {
       }
 
       if (editingId) {
-        await updateCabinet(editingId, payload)
+        const res = await updateCabinet(editingId, payload, logo)
         // Hanya satu kabinet boleh aktif sekaligus.
         if (formData.is_active) await activateCabinet(editingId)
+        setLogoUrl(res.data?.logo_url ?? null)
         showToast('Data kabinet berhasil diperbarui')
       } else {
-        await createCabinet(payload)
+        const res = await createCabinet(payload, logo)
+        setLogoUrl(res.data?.logo_url ?? null)
         showToast('Kabinet baru berhasil dibuat')
       }
+      setLogo(null)
+      // Nama berkas lama tidak boleh tertinggal di kolom input.
+      if (fileInputRef.current) fileInputRef.current.value = ''
       loadData()
     } catch (e) {
       showToast(pesanError(e, 'Gagal menyimpan kabinet'), 'error')
@@ -244,6 +259,35 @@ export default function CabinetTab({ showToast }: Props) {
                 placeholder="Penjelasan makna nama kabinet..."
                 className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-xs sm:text-sm focus:border-primary/50 focus:outline-none resize-none"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="kabinet-logo" className="text-xs font-semibold uppercase text-gray-300">
+                Logo Kabinet
+              </label>
+              <div className="flex items-center gap-4">
+                {logoUrl && (
+                  <img
+                    src={logoUrl}
+                    alt="Logo kabinet saat ini"
+                    className="w-14 h-14 rounded-full object-cover border border-primary/40"
+                  />
+                )}
+                <input
+                  type="file"
+                  id="kabinet-logo"
+                  ref={fileInputRef}
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] ?? null
+                    setLogo(file)
+                    // Pratinjau langsung; logo_url lama tetap tersimpan di server.
+                    if (file) setLogoUrl(URL.createObjectURL(file))
+                  }}
+                  className="flex-1 text-xs text-gray-300 file:mr-3 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-white/10 file:text-gray-200 file:text-xs file:font-semibold hover:file:bg-white/20 cursor-pointer"
+                />
+              </div>
+              <p className="text-[11px] text-gray-500">JPG/PNG/WebP, maksimal 2 MB. Kosongkan jika tidak diganti.</p>
             </div>
 
             <div className="flex items-center gap-2 pt-2">

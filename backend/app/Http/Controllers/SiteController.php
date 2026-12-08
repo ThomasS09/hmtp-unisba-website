@@ -35,7 +35,7 @@ class SiteController extends Controller
         // server lokal hanya bisa melayani satu request sekaligus, jadi
         // jumlah query ikut menentukan cepat/lambatnya halaman.
         $items = ProfileItem::orderBy('sort_order')->orderBy('id')
-            ->get(['id', 'type', 'heading', 'subheading', 'note', 'body']);
+            ->get(['id', 'type', 'heading', 'subheading', 'note', 'image_path', 'body']);
         $byType = $items->groupBy('type');
 
         $bodies = fn (string $type) => ($byType[$type] ?? collect())->pluck('body')->values();
@@ -44,6 +44,7 @@ class SiteController extends Controller
             'heading' => $i->heading,
             'subheading' => $i->subheading,
             'note' => $i->note,
+            'image_url' => $i->image_url,
             'body' => $i->body,
         ])->values();
 
@@ -81,7 +82,7 @@ class SiteController extends Controller
                 'logo_url' => $c->logo_path ? asset('storage/' . $c->logo_path) : null,
                 'is_active' => $c->is_active,
             ]),
-            'departments' => Department::orderBy('sort_order')->get(['id', 'name', 'slug']),
+            'departments' => Department::orderBy('sort_order')->get(['id', 'name', 'slug', 'icon', 'description']),
             'members' => $cabinet ? $cabinet->members->map(fn (Member $m) => [
                 'id' => $m->id,
                 'kelompok' => $m->kelompok,
@@ -102,7 +103,9 @@ class SiteController extends Controller
                 'department' => $p->department?->name,
                 'department_slug' => $p->department?->slug,
             ]),
-            'news' => News::latest()->limit(10)->get(['id', 'title', 'excerpt', 'category', 'date', 'author', 'read_time'])->toArray(),
+            // Urutan harus sama dengan GET /news agar "Muat Berita Lainnya"
+            // melanjutkan tepat setelah 10 kartu pertama.
+            'news' => News::latest()->orderByDesc('id')->limit(10)->get(['id', 'title', 'excerpt', 'content', 'gradient', 'category', 'date', 'author', 'read_time'])->toArray(),
             'contact' => Contact::first(),
         ], 'Data situs berhasil diambil.');
     }

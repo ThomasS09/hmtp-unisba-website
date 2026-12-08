@@ -38,6 +38,19 @@ class AuthController extends Controller
             ]);
         }
 
+        // Token hanya untuk admin: tanpa ini akun non-admin bisa login dan
+        // baru ditolak 403 setelah token terlanjur dibuat.
+        if (! $user->isAdmin()) {
+            \Illuminate\Support\Facades\Log::warning('Non-admin login attempt', [
+                'user_id' => $user->id,
+                'ip' => $request->ip(),
+            ]);
+
+            throw ValidationException::withMessages([
+                'email' => ['Akun ini tidak memiliki akses admin.'],
+            ]);
+        }
+
         // Log successful login
         \Illuminate\Support\Facades\Log::info('User login successful', [
             'user_id' => $user->id,

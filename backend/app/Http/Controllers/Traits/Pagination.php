@@ -36,15 +36,15 @@ trait Pagination
      *
      * @return array
      */
-    protected function getPaginationParams()
+    protected function getPaginationParams(array $sortable = ['created_at'])
     {
         $sortBy = (string) request('sort_by', 'created_at');
 
         return [
             'page' => request('page', 1),
             'per_page' => min(100, max(1, (int) request('per_page', 10))), // dibatasi: permintaan per_page raksasa tidak boleh membebani server
-            // ponytail: allow-list kolom & arah, biar orderBy tidak pernah menerima input mentah
-            'sort_by' => preg_match('/^[a-z_]+$/', $sortBy) ? $sortBy : 'created_at',
+            // allow-list kolom: regex saja tidak cukup, kolom asal bikin orderBy error 500
+            'sort_by' => in_array($sortBy, $sortable, true) ? $sortBy : 'created_at',
             'sort_order' => request('sort_order') === 'asc' ? 'asc' : 'desc',
         ];
     }

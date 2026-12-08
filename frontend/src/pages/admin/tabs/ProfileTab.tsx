@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { getProfileItems, createProfileItem, updateProfileItem, deleteProfileItem, pesanError } from '../../../services/api'
 import TableSkeleton from '../../../components/admin/TableSkeleton'
 import TombolSimpan from '../../../components/admin/TombolSimpan'
@@ -90,6 +90,10 @@ export default function ProfileTab({ showToast }: Props) {
   const [form, setForm] = useState<Record<FieldKey, string>>(KOSONG)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // Foto kartu timeline; hanya dipakai untuk jenis 'timeline'.
+  const [foto, setFoto] = useState<File | null>(null)
+  const [fotoUrl, setFotoUrl] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const aktif = JENIS.find((j) => j.key === activeType) ?? JENIS[0]
 
@@ -112,6 +116,10 @@ export default function ProfileTab({ showToast }: Props) {
   const resetForm = () => {
     setForm(KOSONG)
     setEditingId(null)
+    setFoto(null)
+    setFotoUrl(null)
+    // Nama berkas lama tidak boleh tertinggal di kolom input.
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const lengkap = aktif.fields.filter((f) => f.wajib).every((f) => form[f.key].trim().length > 0)
@@ -129,10 +137,10 @@ export default function ProfileTab({ showToast }: Props) {
         body: form.body.trim(),
       }
       if (editingId) {
-        await updateProfileItem(editingId, payload)
+        await updateProfileItem(editingId, payload, foto)
         showToast(`${aktif.label} berhasil diperbarui`)
       } else {
-        await createProfileItem(payload)
+        await createProfileItem(payload, foto)
         showToast(`${aktif.label} berhasil ditambahkan`)
       }
       resetForm()
@@ -154,6 +162,9 @@ export default function ProfileTab({ showToast }: Props) {
       note: item.note ?? '',
       body: item.body,
     })
+    setFoto(null)
+    setFotoUrl(item.image_url ?? null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const handleDelete = async (id: number) => {
@@ -229,6 +240,33 @@ export default function ProfileTab({ showToast }: Props) {
             )}
           </div>
         ))}
+
+        {/* Foto kartu timeline: opsional, hanya untuk jenis Timeline Sejarah. */}
+        {activeType === 'timeline' && (
+          <div className="space-y-1.5">
+            <label htmlFor="field-profiletab-foto" className="block text-[11px] font-semibold text-gray-400">
+              Foto Kartu (opsional)
+            </label>
+            <div className="flex items-center gap-3">
+              {fotoUrl && (
+                <img src={fotoUrl} alt="Foto kartu" className="w-16 h-16 rounded-lg object-cover border border-white/15" />
+              )}
+              <input
+                id="field-profiletab-foto"
+                type="file"
+                ref={fileInputRef}
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null
+                  setFoto(file)
+                  if (file) setFotoUrl(URL.createObjectURL(file))
+                }}
+                className="flex-1 text-xs text-gray-300 file:mr-3 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-white/10 file:text-gray-200 file:text-xs file:font-semibold hover:file:bg-white/20 cursor-pointer"
+              />
+            </div>
+            <p className="text-[11px] text-gray-500">JPG/PNG/WebP, maksimal 4 MB. Kosongkan untuk memakai foto bawaan.</p>
+          </div>
+        )}
 
         <div className="flex gap-2 justify-end">
           {editingId && (

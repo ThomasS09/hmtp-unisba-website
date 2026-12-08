@@ -87,13 +87,41 @@ class AdminProfileContactTest extends TestCase
             'instagram' => '@hmtpunisba',
             'tiktok' => '@hmtp.unisba',
             'youtube' => 'HMTP UNISBA',
-            'website' => 'HMTPUNISBA.com',
+            'website' => 'https://hmtpunisba.com',
+            'whatsapp' => '+62 812-1414-1983',
+            'google_form' => 'https://forms.gle/uji',
+            'address' => 'Sekretariat HMTP.',
         ])->assertStatus(200);
 
         $this->getJson('/api/site')
             ->assertStatus(200)
             ->assertJsonPath('data.contact.email', 'hmtp.adhikarakarsa@gmail.com')
-            ->assertJsonPath('data.contact.instagram', '@hmtpunisba');
+            ->assertJsonPath('data.contact.instagram', '@hmtpunisba')
+            ->assertJsonPath('data.contact.whatsapp', '+62 812-1414-1983')
+            ->assertJsonPath('data.contact.google_form', 'https://forms.gle/uji')
+            ->assertJsonPath('data.contact.address', 'Sekretariat HMTP.');
+    }
+
+    public function test_whatsapp_dan_google_form_tidak_valid_ditolak(): void
+    {
+        Contact::create(['email' => 'hmtp@unisba.ac.id']);
+
+        $this->putJson('/api/contact', ['email' => 'hmtp@unisba.ac.id', 'whatsapp' => 'bukan nomor'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('whatsapp');
+
+        $this->putJson('/api/contact', ['email' => 'hmtp@unisba.ac.id', 'google_form' => 'forms.gle/abc'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('google_form');
+
+        // http:// (bukan https://) juga ditolak: tautan publik diasumsikan aman.
+        $this->putJson('/api/contact', ['email' => 'hmtp@unisba.ac.id', 'google_form' => 'http://forms.gle/abc'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('google_form');
+
+        $this->putJson('/api/contact', ['email' => 'hmtp@unisba.ac.id', 'website' => 'hmtpunisba.com'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('website');
     }
 
     public function test_kontak_tanpa_email_ditolak(): void

@@ -14,6 +14,8 @@ class Department extends Model
     protected $fillable = [
         'name',
         'slug',
+        'icon',
+        'description',
         'sort_order',
     ];
 

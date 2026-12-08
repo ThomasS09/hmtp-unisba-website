@@ -39,7 +39,7 @@ class AdminCrudTest extends TestCase
             'kelompok' => 'Pengurus Inti',
             'position' => 'Ketua Himpunan',
             'name' => 'Farrel Danandyaka Hidayat',
-            'npm' => '10070123029',
+            'npm' => '10070123001',
             'sort_order' => 1,
         ])->assertStatus(201)->assertJsonPath('success', true);
 
@@ -229,5 +229,53 @@ class AdminCrudTest extends TestCase
         $this->getJson('/api/site')
             ->assertStatus(200)
             ->assertJsonFragment(['image_url' => $program->image_url]);
+    }
+
+    public function test_foto_timeline_sejarah_bisa_diunggah_dan_tampil_di_situs(): void
+    {
+        Storage::fake('public');
+
+        $this->post('/api/profile-items', [
+            'type' => 'timeline',
+            'heading' => '1983',
+            'subheading' => 'Pembentukan & Fondasi Awal',
+            'body' => 'HMTP UNISBA resmi didirikan pada 19 September 1983.',
+            'image' => UploadedFile::fake()->image('sejarah.jpg', 600, 400),
+        ])->assertStatus(201);
+
+        $item = \App\Models\ProfileItem::where('heading', '1983')->firstOrFail();
+        $this->assertNotNull($item->image_path);
+        Storage::disk('public')->assertExists($item->image_path);
+
+        // Landing memakai image_url dari /site, bukan aset statis di frontend.
+        $this->getJson('/api/site')
+            ->assertStatus(200)
+            ->assertJsonPath('data.profile.timeline.0.image_url', $item->image_url);
+
+        // Ganti foto: yang lama dihapus, yang baru dipakai.
+        $lama = $item->image_path;
+        $this->post("/api/profile-items/{$item->id}", [
+            '_method' => 'PUT',
+            'type' => 'timeline',
+            'heading' => '1983',
+            'subheading' => 'Pembentukan & Fondasi Awal',
+            'body' => 'HMTP UNISBA resmi didirikan pada 19 September 1983.',
+            'image' => UploadedFile::fake()->image('sejarah-baru.jpg', 600, 400),
+        ])->assertStatus(200);
+
+        $baru = $item->fresh()->image_path;
+        $this->assertNotSame($lama, $baru);
+        Storage::disk('public')->assertMissing($lama);
+        Storage::disk('public')->assertExists($baru);
+    }
+
+    public function test_foto_timeline_bukan_gambar_ditolak(): void
+    {
+        $this->post('/api/profile-items', [
+            'type' => 'timeline',
+            'heading' => '1983',
+            'body' => 'Isi butir timeline untuk uji validasi foto.',
+            'image' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
+        ])->assertStatus(422)->assertJsonValidationErrors('image');
     }
 }

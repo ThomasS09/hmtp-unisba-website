@@ -13,7 +13,7 @@ class AspirationController extends Controller
     
     public function index()
     {
-        $params = $this->getPaginationParams();
+        $params = $this->getPaginationParams(['id', 'created_at', 'status', 'category', 'name']);
         
         $query = Aspiration::orderBy($params['sort_by'], $params['sort_order']);
         
@@ -56,9 +56,21 @@ class AspirationController extends Controller
     {
         $isAnonymous = $request->boolean('is_anonymous');
 
+        // Honeypot: kolom jebakan yang hanya diisi bot. Pengunjung asli tidak
+        // melihatnya, jadi isinya tidak pernah kosong tanpa niat jahat.
+        if (filled($request->input('website_url'))) {
+            \Illuminate\Support\Facades\Log::info('Aspirasi ditolak honeypot', [
+                'ip' => $request->ip(),
+            ]);
+
+            return $this->successResponse(null, 'Aspirasi Anda berhasil dikirimkan.', 201);
+        }
+
         $validated = $request->validate([
             'is_anonymous' => 'nullable|boolean',
-            'name' => $isAnonymous ? 'nullable|string|max:255' : 'required|string|max:255|regex:/^[\pL\s\-]+$/u',
+            // Nama selalu divalidasi huruf, termasuk saat anonim: kolomnya
+            // tersembunyi di UI tapi masih bisa dikirim langsung.
+            'name' => $isAnonymous ? 'nullable|string|max:255|regex:/^[\pL\s\-]+$/u' : 'required|string|max:255|regex:/^[\pL\s\-]+$/u',
             'nim' => 'nullable|string|max:50|regex:/^[a-zA-Z0-9\-]+$/',
             'category' => 'required|string|max:100|in:Saran,Kritik,Akademik,Kegiatan,Fasilitas,Organisasi,Lainnya',
             'message' => 'required|string|min:10|max:5000',

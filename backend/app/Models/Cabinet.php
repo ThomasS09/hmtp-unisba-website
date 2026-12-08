@@ -22,6 +22,9 @@ class Cabinet extends Model
         'is_active' => 'boolean',
     ];
 
+    // logo_url ikut di setiap respons kabinet supaya UI cukup memakai satu field.
+    protected $appends = ['logo_url'];
+
     public function members(): HasMany
     {
         return $this->hasMany(Member::class)->orderBy('sort_order');
@@ -35,5 +38,13 @@ class Cabinet extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * URL publik logo kabinet (null kalau belum diunggah).
+     */
+    public function getLogoUrlAttribute(): ?string
+    {
+        return $this->logo_path ? asset('storage/' . $this->logo_path) : null;
     }
 }

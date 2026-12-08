@@ -9,6 +9,7 @@ use App\Models\Member;
 use App\Models\ProfileItem;
 use App\Models\Program;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
 
 class HmtpInitialSeeder extends Seeder
 {
@@ -54,26 +55,31 @@ class HmtpInitialSeeder extends Seeder
         );
 
         // 3. Bidang / Departemen (termasuk Sekum & Bendum untuk relasi proker)
+        // Ikon & penjelasan ikut disimpan di sini supaya bidang baru buatan admin
+        // tidak tampil kosong di halaman publik.
         $departments = [
-            ['name' => 'Sekretaris Umum', 'sort_order' => 1],
-            ['name' => 'Bendahara Umum', 'sort_order' => 2],
-            ['name' => 'Bidang Kesekretariatan', 'sort_order' => 3],
-            ['name' => 'Bidang Medkominfo', 'sort_order' => 4],
-            ['name' => 'Bidang Kaderisasi', 'sort_order' => 5],
-            ['name' => 'Bidang Intrakampus', 'sort_order' => 6],
-            ['name' => 'Bidang Ekstrakampus', 'sort_order' => 7],
-            ['name' => 'Bidang Kewirausahaan', 'sort_order' => 8],
-            ['name' => 'Bidang Sosial dan Keagamaan', 'sort_order' => 9],
-            ['name' => 'Bidang Seni dan Olahraga', 'sort_order' => 10],
-            ['name' => 'Bidang Keilmuan dan Keprofesian', 'sort_order' => 11],
+            ['name' => 'Sekretaris Umum', 'sort_order' => 1, 'icon' => '🗂️', 'description' => 'Mengelola administrasi, kesekretariatan, dan koordinasi rutin kepengurusan himpunan.'],
+            ['name' => 'Bendahara Umum', 'sort_order' => 2, 'icon' => '💳', 'description' => 'Mengelola anggaran, pembukuan, dan pertanggungjawaban keuangan himpunan.'],
+            ['name' => 'Bidang Kesekretariatan', 'sort_order' => 3, 'icon' => '📁', 'description' => 'Mendukung pengelolaan administrasi, kebersihan, kerapian sekretariat, serta inventarisasi barang milik himpunan.'],
+            ['name' => 'Bidang Medkominfo', 'sort_order' => 4, 'icon' => '📢', 'description' => 'Pusat pengelolaan informasi, publikasi, dokumentasi, dan media komunikasi HMTP UNISBA yang adaptif dan terintegrasi.'],
+            ['name' => 'Bidang Kaderisasi', 'sort_order' => 5, 'icon' => '🤝', 'description' => 'Merancang dan mengembangkan sistem kaderisasi berorientasi pembinaan karakter, peningkatan kompetensi, serta regenerasi SDM.'],
+            ['name' => 'Bidang Intrakampus', 'sort_order' => 6, 'icon' => '🏫', 'description' => 'Jembatan strategis komunikasi dan kolaborasi antara HMTP dengan organisasi kemahasiswaan di tingkat universitas.'],
+            ['name' => 'Bidang Ekstrakampus', 'sort_order' => 7, 'icon' => '🌍', 'description' => 'Wadah mahasiswa dalam mengembangkan wawasan industri, relasi, dan kolaborasi eksternal dengan perusahaan, alumni, dan institusi.'],
+            ['name' => 'Bidang Kewirausahaan', 'sort_order' => 8, 'icon' => '💰', 'description' => 'Motor penggerak pendapatan himpunan melalui unit usaha mandiri demi tercapainya kemandirian finansial organisasi.'],
+            ['name' => 'Bidang Sosial dan Keagamaan', 'sort_order' => 9, 'icon' => '🕌', 'description' => 'Wadah bersosialisasi dan meningkatkan nilai-nilai keislaman demi memperkuat pribadi Mujahid, Mujtahid, dan Mujaddid (3M).'],
+            ['name' => 'Bidang Seni dan Olahraga', 'sort_order' => 10, 'icon' => '⚽', 'description' => 'Wadah pembinaan minat bakat olahraga dan seni anggota untuk merajut kebersamaan serta menyalurkan potensi prestasi.'],
+            ['name' => 'Bidang Keilmuan dan Keprofesian', 'sort_order' => 11, 'icon' => '⛏️', 'description' => 'Wadah strategis dalam meningkatkan kapasitas keilmuan akademik serta keahlian teknis pertambangan.'],
         ];
 
         $deptMap = [];
         foreach ($departments as $d) {
-            $dept = Department::updateOrCreate(
-                ['name' => $d['name']],
-                ['sort_order' => $d['sort_order']]
-            );
+            $dept = Department::firstOrNew(['name' => $d['name']]);
+            $dept->sort_order = $d['sort_order'];
+            // Isian admin tidak ditimpa saat seed ulang: hanya kolom yang masih
+            // kosong yang diisi dari sini.
+            $dept->icon = $dept->icon ?: $d['icon'];
+            $dept->description = $dept->description ?: $d['description'];
+            $dept->save();
             $deptMap[$d['name']] = $dept->id;
         }
 
@@ -86,7 +92,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Pengurus Inti',
                 'position' => 'Ketua Himpunan',
                 'name' => 'Farrel Danandyaka Hidayat',
-                'npm' => '10070123029',
                 'department_id' => null,
                 'photo_path' => 'pengurus/farrel-danandyaka-hidayat.jpg',
                 'sort_order' => 1,
@@ -95,7 +100,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Pengurus Inti',
                 'position' => 'Wakil Ketua Himpunan',
                 'name' => 'Amie Gusti Heryono',
-                'npm' => '10070123048',
                 'department_id' => null,
                 'photo_path' => 'pengurus/amie-gusti-heryono.jpg',
                 'sort_order' => 2,
@@ -104,7 +108,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Pengurus Inti',
                 'position' => 'Sekretaris Umum',
                 'name' => 'Inggit Ravanda Inezza',
-                'npm' => '10070123071',
                 'department_id' => $deptMap['Sekretaris Umum'],
                 'photo_path' => 'pengurus/inggit-ravanda-inezza.jpg',
                 'sort_order' => 3,
@@ -113,7 +116,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Pengurus Inti',
                 'position' => 'Bendahara Umum 1',
                 'name' => 'Nasywa Aulia',
-                'npm' => '10070123094',
                 'department_id' => $deptMap['Bendahara Umum'],
                 'photo_path' => 'pengurus/nasywa-aulia.jpg',
                 'sort_order' => 4,
@@ -122,7 +124,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Pengurus Inti',
                 'position' => 'Bendahara Umum 2',
                 'name' => 'Andara Fasha Cendikia',
-                'npm' => '10070124063',
                 'department_id' => $deptMap['Bendahara Umum'],
                 'photo_path' => 'pengurus/andara-fasha-cendikia.jpg',
                 'sort_order' => 5,
@@ -132,7 +133,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Ketua Bidang',
                 'position' => 'Ketua Bidang Kesekretariatan',
                 'name' => 'Niken Sinondang',
-                'npm' => '10070123075',
                 'department_id' => $deptMap['Bidang Kesekretariatan'],
                 'photo_path' => 'pengurus/niken-sinondang.jpg',
                 'sort_order' => 6,
@@ -141,7 +141,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Ketua Bidang',
                 'position' => 'Ketua Bidang Medkominfo',
                 'name' => 'Bagas Ibrahim',
-                'npm' => '10070123074',
                 'department_id' => $deptMap['Bidang Medkominfo'],
                 'photo_path' => 'pengurus/bagas-ibrahim.jpg',
                 'sort_order' => 7,
@@ -150,7 +149,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Ketua Bidang',
                 'position' => 'Ketua Bidang Kaderisasi',
                 'name' => 'Muhammad Fadhil Gunawan',
-                'npm' => '10070123028',
                 'department_id' => $deptMap['Bidang Kaderisasi'],
                 'photo_path' => 'pengurus/muhammad-fadhil-gunawan.jpg',
                 'sort_order' => 8,
@@ -159,7 +157,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Ketua Bidang',
                 'position' => 'Ketua Bidang Intrakampus',
                 'name' => 'Muhammad Rasyaad',
-                'npm' => '10070123109',
                 'department_id' => $deptMap['Bidang Intrakampus'],
                 'photo_path' => 'pengurus/muhammad-rasyaad.jpg',
                 'sort_order' => 9,
@@ -168,7 +165,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Ketua Bidang',
                 'position' => 'Ketua Bidang Ekstrakampus',
                 'name' => 'Ihda Muhamad',
-                'npm' => '10070123080',
                 'department_id' => $deptMap['Bidang Ekstrakampus'],
                 'photo_path' => 'pengurus/ihda-muhamad.jpg',
                 'sort_order' => 10,
@@ -177,7 +173,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Ketua Bidang',
                 'position' => 'Ketua Bidang Kewirausahaan',
                 'name' => 'M Rizqi Khairan',
-                'npm' => '10070123107',
                 'department_id' => $deptMap['Bidang Kewirausahaan'],
                 'photo_path' => 'pengurus/m-rizqi-khairan.jpg',
                 'sort_order' => 11,
@@ -186,7 +181,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Ketua Bidang',
                 'position' => 'Ketua Bidang Sosial dan Keagamaan',
                 'name' => 'M. Eric Kantona W',
-                'npm' => '10070123095',
                 'department_id' => $deptMap['Bidang Sosial dan Keagamaan'],
                 'photo_path' => 'pengurus/m-eric-kantona-w.jpg',
                 'sort_order' => 12,
@@ -195,7 +189,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Ketua Bidang',
                 'position' => 'Ketua Bidang Seni dan Olahraga',
                 'name' => 'S Guntur Ramadhan',
-                'npm' => '10070123042',
                 'department_id' => $deptMap['Bidang Seni dan Olahraga'],
                 'photo_path' => 'pengurus/s-guntur-ramadhan.jpg',
                 'sort_order' => 13,
@@ -204,7 +197,6 @@ class HmtpInitialSeeder extends Seeder
                 'kelompok' => 'Ketua Bidang',
                 'position' => 'Ketua Bidang Keilmuan dan Keprofesian',
                 'name' => 'Daffatama Putra',
-                'npm' => '10070123072',
                 'department_id' => $deptMap['Bidang Keilmuan dan Keprofesian'],
                 'photo_path' => 'pengurus/daffatama-putra.jpg',
                 'sort_order' => 14,
@@ -212,6 +204,11 @@ class HmtpInitialSeeder extends Seeder
         ];
 
         foreach ($members as $m) {
+            // Foto hanya dicatat kalau berkasnya benar-benar ada: photo_path
+            // tanpa file membuat halaman publik memuat gambar 404.
+            if (! empty($m['photo_path']) && ! Storage::disk('public')->exists($m['photo_path'])) {
+                $m['photo_path'] = null;
+            }
             Member::create(array_merge($m, ['cabinet_id' => $cabinet->id]));
         }
 
@@ -328,8 +325,11 @@ class HmtpInitialSeeder extends Seeder
         // 6. Kontak (satu baris)
         Contact::truncate();
         Contact::create([
-            'website' => 'HMTPUNISBA.com',
+            'website' => null,
             'email' => 'hmtp.adhikarakarsa@gmail.com',
+            'whatsapp' => '+62 812-1414-1983',
+            'google_form' => 'https://docs.google.com/forms',
+            'address' => 'Sekretariat HMTP UNISBA, Gedung Student Center UNISBA, Jl. Tamansari No. 1, Bandung, Jawa Barat.',
             'instagram' => '@hmtpunisba',
             'tiktok' => '@hmtp.unisba',
             'youtube' => '@hmtpunisba',

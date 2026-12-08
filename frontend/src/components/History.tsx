@@ -54,14 +54,17 @@ const timelineData: TimelineItem[] = [
 // Ikon/gambar tidak diisi admin; dipakai bergiliran supaya kartu tetap hidup.
 const IKON = ['🏛️', '🛡️', '⚒️', '🚀', '📜', '⛏️']
 
+// Foto bawaan hanya cadangan: kalau admin sudah mengunggah foto per kartu,
+// foto itu yang dipakai.
+const GAMBAR_CADANGAN = [picture1, picture2]
+
 export default function History() {
   const { data } = useSiteData()
   // Narasi bisa diganti pengurus di admin; kalau kosong pakai teks bawaan.
   const narasi = data?.profile?.sejarah ?? []
-  const gambar = [picture1, picture2]
 
   // Timeline diisi dari admin (heading=tahun, subheading=judul, note=tanggal ·
-  // lokasi, body=deskripsi). Kalau admin belum mengisi, pakai teks bawaan.
+  // lokasi, body=deskripsi, image_url=foto unggahan).
   const dariAdmin: TimelineItem[] = (data?.profile?.timeline ?? []).map((it, i) => ({
     year: it.heading ?? '',
     title: it.subheading ?? '',
@@ -70,7 +73,7 @@ export default function History() {
     desc: it.body,
     note: it.note ?? undefined,
     icon: IKON[i % IKON.length],
-    image: gambar[i],
+    image: it.image_url || GAMBAR_CADANGAN[i % GAMBAR_CADANGAN.length],
   }))
   const timeline = dariAdmin.length > 0 ? dariAdmin : timelineData
   return (

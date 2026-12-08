@@ -17,6 +17,7 @@ class AuthControllerTest extends TestCase
         $user = User::factory()->create([
             'email' => 'admin@hmpt.com',
             'password' => Hash::make('password123'),
+            'is_admin' => true,
         ]);
 
         $response = $this->postJson('/api/login', [
@@ -33,6 +34,23 @@ class AuthControllerTest extends TestCase
                 'user' => ['id', 'name', 'email']
             ])
             ->assertJson(['success' => true]);
+    }
+
+    /** @test */
+    public function non_admin_tidak_mendapat_token_login()
+    {
+        User::factory()->create([
+            'email' => 'biasa@hmpt.com',
+            'password' => Hash::make('password123'),
+            'is_admin' => false,
+        ]);
+
+        $this->postJson('/api/login', [
+            'email' => 'biasa@hmpt.com',
+            'password' => 'password123',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('email')
+            ->assertJsonMissingPath('access_token');
     }
 
     /** @test */

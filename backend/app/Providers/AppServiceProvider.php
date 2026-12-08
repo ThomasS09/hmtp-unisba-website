@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Bawaan Sanctum: token hidup selamanya. 8 jam cukup untuk satu shift
+        // pengurus; token yang bocor tidak berlaku selamanya.
+        config(['sanctum.expiration' => 480]);
     }
 }

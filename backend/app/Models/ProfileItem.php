@@ -27,6 +27,7 @@ class ProfileItem extends Model
         'heading',
         'subheading',
         'note',
+        'image_path',
         'body',
         'sort_order',
     ];
@@ -34,4 +35,13 @@ class ProfileItem extends Model
     protected $casts = [
         'sort_order' => 'integer',
     ];
+
+    // image_url ikut di respons supaya UI cukup memakai satu field.
+    protected $appends = ['image_url'];
+
+    /** URL publik foto butir (null kalau belum diunggah). */
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image_path ? asset('storage/' . $this->image_path) : null;
+    }
 }

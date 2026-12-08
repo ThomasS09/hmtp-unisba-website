@@ -16,6 +16,8 @@ class HmtpSiteTest extends TestCase
 {
     use RefreshDatabase;
 
+    private Department $department;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,21 +29,21 @@ class HmtpSiteTest extends TestCase
             'is_active' => true,
         ]);
 
-        $department = Department::create(['name' => 'Medkominfo', 'sort_order' => 1]);
+        $this->department = Department::create(['name' => 'Medkominfo', 'sort_order' => 1]);
 
         Member::create([
             'cabinet_id' => $cabinet->id,
-            'department_id' => $department->id,
+            'department_id' => $this->department->id,
             'kelompok' => 'Ketua Bidang',
             'position' => 'Ketua Bidang Medkominfo',
             'name' => 'Bagas Ibrahim',
-            'npm' => '10070123074',
+            'npm' => '10070123002',
             'sort_order' => 1,
         ]);
 
         Program::create([
             'cabinet_id' => $cabinet->id,
-            'department_id' => $department->id,
+            'department_id' => $this->department->id,
             'name' => 'Booklet HMTP',
             'type' => 'Program Kerja',
             'status' => 'Rencana',
@@ -80,6 +82,28 @@ class HmtpSiteTest extends TestCase
 
         // Bidang pengurus diratakan jadi string, bukan objek
         $this->assertSame('Medkominfo', $data[0]['department']);
+
+        // Ikon & penjelasan bidang dikelola admin (bukan tabel di frontend lagi).
+        Department::where('id', $this->department->id)->update([
+            'icon' => '📢',
+            'description' => 'Pusat informasi dan publikasi.',
+        ]);
+        $bidang = $this->getJson('/api/site')->json('data.departments.0');
+        $this->assertSame('📢', $bidang['icon']);
+        $this->assertSame('Pusat informasi dan publikasi.', $bidang['description']);
+
+        // Berita di beranda membawa isi lengkap + warna kartu, kalau tidak
+        // tombol "Baca Selengkapnya" hanya bisa menampilkan ringkasan.
+        \App\Models\News::create([
+            'title' => 'Berita Uji',
+            'category' => 'Kegiatan',
+            'excerpt' => 'Ringkasan berita uji.',
+            'content' => 'Isi lengkap berita uji untuk halaman publik.',
+            'date' => now()->translatedFormat('d F Y'),
+        ]);
+        $berita = $this->getJson('/api/site')->json('data.news.0');
+        $this->assertNotEmpty($berita['content'] ?? null);
+        $this->assertNotEmpty($berita['gradient'] ?? null);
     }
 
     public function test_admin_member_list_flattens_department(): void

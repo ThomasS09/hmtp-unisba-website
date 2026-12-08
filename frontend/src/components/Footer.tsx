@@ -1,8 +1,10 @@
-import logo from '../assets/logo.jpg'
+import logoLokal from '../assets/logo.jpg'
 import { useSiteData } from '../hooks/useSiteData'
 
 export default function Footer() {
   const { data } = useSiteData()
+  // Logo kabinet dari admin; berkas lokal hanya cadangan.
+  const logo = data?.cabinet?.logo_url || logoLokal
   const contact = data?.contact
 
   const email = contact?.email || 'Hmtp.adhikarakarsa@gmail.com'
@@ -102,8 +104,23 @@ export default function Footer() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-start gap-3">
                 <span className="text-lg">📍</span>
-                <span className="leading-relaxed">Sekretariat HMTP UNISBA, Gedung Student Center UNISBA, Jl. Tamansari No. 1, Bandung, Jawa Barat.</span>
+                <span className="leading-relaxed">
+                  {contact?.address || 'Sekretariat HMTP UNISBA, Gedung Student Center UNISBA, Jl. Tamansari No. 1, Bandung, Jawa Barat.'}
+                </span>
               </li>
+              {contact?.website && (
+                <li className="flex items-center gap-3">
+                  <span className="text-lg">🌐</span>
+                  <a
+                    href={contact.website.startsWith('http') ? contact.website : `https://${contact.website}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-primary transition-colors"
+                  >
+                    {contact.website}
+                  </a>
+                </li>
+              )}
               <li className="flex items-center gap-3">
                 <span className="text-lg">✉️</span>
                 <a href={`mailto:${email}`} className="hover:text-primary transition-colors">{email}</a>
@@ -121,10 +138,10 @@ export default function Footer() {
 
         {/* Sub-footer (Copyright) */}
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-inter text-gray-500">
-          <p>© {2026} HMTP UNISBA. All Rights Reserved.</p>
+          <p>© {new Date().getFullYear()} HMTP UNISBA. All Rights Reserved.</p>
           <div className="flex gap-6 items-center">
             <a href="/kebijakan-privasi" className="hover:text-white transition-colors">Kebijakan Privasi</a>
-            <a href="mailto:hmtp.adhikarakarsa@gmail.com" className="hover:text-white transition-colors">Hubungi Kami</a>
+            <a href={`mailto:${email}`} className="hover:text-white transition-colors">Hubungi Kami</a>
             <a href="/admin/login" className="text-gray-400 hover:text-primary transition-colors flex items-center gap-1 font-semibold">
               <span aria-hidden="true">🔐</span> Portal Admin
             </a>

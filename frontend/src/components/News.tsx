@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSiteData } from '../hooks/useSiteData'
+import { getNews } from '../services/api'
 import type { NewsArticle } from '../types'
 
 // Harus sama dengan News::CATEGORIES di backend, kalau tidak
@@ -22,15 +23,39 @@ const categoryIcons: Record<string, string> = {
 // keluarkan `content` dari index dan muat lewat GET /api/news/{id}.
 export default function News() {
   const { data: site, loading: isLoading } = useSiteData()
-  // Diturunkan langsung dari hook: tidak ada state salinan yang bisa
-  // basi atau memicu render berulang saat referensi data berubah.
-  const articles: NewsArticle[] = Array.isArray(site?.news) ? site.news : []
+  const artikelSitus: NewsArticle[] = Array.isArray(site?.news) ? site.news : []
+  // /site hanya mengirim 10 artikel terbaru; sisanya diambil dari /news saat
+  // pengunjung meminta ("Muat berita lainnya").
+  const [artikelLama, setArtikelLama] = useState<NewsArticle[]>([])
+  const [halaman, setHalaman] = useState(1)
+  const [memuatLagi, setMemuatLagi] = useState(false)
+  const [habis, setHabis] = useState(false)
+  const PER_HALAMAN = 10
+
+  const articles: NewsArticle[] = [...artikelSitus, ...artikelLama]
   const loading = isLoading
   const [selectedCategory, setSelectedCategory] = useState('Semua')
   const [searchQuery, setSearchQuery] = useState('')
   const [selected, setSelected] = useState<NewsArticle | null>(null)
   const pemicuRef = useRef<HTMLButtonElement | null>(null)
   const tutupRef = useRef<HTMLButtonElement | null>(null)
+
+  const muatLagi = async () => {
+    const berikutnya = halaman + 1
+    setMemuatLagi(true)
+    try {
+      const batch = await getNews({ page: berikutnya, per_page: PER_HALAMAN })
+      // Buang yang sudah tampil (10 terbaru juga ada di /site).
+      const baru = batch.filter((b) => !articles.some((a) => a.id === b.id))
+      setArtikelLama((prev) => [...prev, ...baru])
+      setHalaman(berikutnya)
+      if (batch.length < PER_HALAMAN) setHabis(true)
+    } catch {
+      // Gagal jaringan: tombol tetap ada, pengunjung bisa coba lagi.
+    } finally {
+      setMemuatLagi(false)
+    }
+  }
 
   const tutup = () => {
     setSelected(null)
@@ -179,6 +204,20 @@ export default function News() {
                 ? 'Belum ada berita yang dipublikasikan pengurus.'
                 : 'Tidak ada artikel yang cocok dengan pencarian Anda.'}
             </p>
+          </div>
+        )}
+
+        {/* /site hanya memuat 10 artikel terbaru; sisanya diambil bertahap. */}
+        {!habis && filteredArticles.length > 0 && (
+          <div className="text-center mt-12">
+            <button
+              type="button"
+              onClick={muatLagi}
+              disabled={memuatLagi}
+              className="px-8 py-3.5 bg-white/5 border border-white/10 hover:border-primary/40 hover:text-primary text-white font-inter text-xs font-bold rounded-xl transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {memuatLagi ? 'Memuat…' : 'Muat Berita Lainnya'}
+            </button>
           </div>
         )}
       </div>

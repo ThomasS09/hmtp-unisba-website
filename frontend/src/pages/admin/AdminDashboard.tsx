@@ -12,6 +12,7 @@ import {
   pesanError,
 } from '../../services/api'
 import logo from '../../assets/logo.jpg'
+import { useSiteData } from '../../hooks/useSiteData'
 
 // Sama dengan News::CATEGORIES di backend.
 const KATEGORI_BERITA = ['Kegiatan', 'Prestasi', 'Akademik', 'Sosial', 'Pengumuman', 'Organisasi', 'Lainnya']
@@ -29,6 +30,18 @@ import AspirationsTab from './tabs/AspirationsTab'
 import TombolSimpan from '../../components/admin/TombolSimpan'
 import NewsTab from './tabs/NewsTab'
 
+// API membatasi 100 baris per halaman; daftar admin harus lengkap, jadi ambil
+// semua halaman. Berhenti saat halaman terakhir (bukan saat batch < 100) supaya
+// satu halaman penuh yang kebetulan kosong di ujung tidak memotong data.
+const ambilSemua = async <T,>(ambil: (params: Record<string, unknown>) => Promise<T[]>): Promise<T[]> => {
+  const semua: T[] = []
+  for (let page = 1; ; page += 1) {
+    const batch = await ambil({ per_page: 100, page })
+    semua.push(...batch)
+    if (batch.length < 100) return semua
+  }
+}
+
 interface AdminUser {
   name: string
   email: string
@@ -37,6 +50,9 @@ interface AdminUser {
 
 export default function AdminDashboard() {
   const navigate = useNavigate()
+  const { data: site } = useSiteData()
+  // Nama kabinet di header ikut data, bukan tulisan mati.
+  const namaKabinet = site?.cabinet?.name || 'Adhikara Karsa'
   const [activeTab, setActiveTab] = useState<
     'overview' | 'hero' | 'profile' | 'cabinet' | 'departments' | 'members' | 'programs' | 'contacts' | 'aspirations' | 'news' | 'account'
   >('overview')
@@ -67,6 +83,8 @@ export default function AdminDashboard() {
     author: 'Humas HMTP',
     excerpt: '',
     content: '',
+    read_time: '',
+    gradient: '',
   })
   const [newsSubmitting, setNewsSubmitting] = useState(false)
 
@@ -123,8 +141,8 @@ export default function AdminDashboard() {
   // ada lagi request health-check terpisah yang bisa berbeda kesimpulan.
   const fetchData = useCallback(async () => {
     const [aspRes, newsRes] = await Promise.allSettled([
-      getAspirations({ per_page: 100 }),
-      getNews({ per_page: 100 }),
+      ambilSemua(getAspirations),
+      ambilSemua(getNews),
     ])
 
     setBackendOnline(aspRes.status === 'fulfilled' && newsRes.status === 'fulfilled')
@@ -155,8 +173,12 @@ export default function AdminDashboard() {
   }
 
   // Aspirations Management
+  // Pending → Selesai → Arsip → Pending. Arsip = sudah beres tapi disembunyikan
+  // dari pandangan sehari-hari, bukan dihapus.
+  const URUTAN_STATUS: AspirationStatus[] = ['Pending', 'Selesai', 'Arsip']
   const handleToggleAspirationStatus = async (item: Aspiration) => {
-    const newStatus: AspirationStatus = item.status === 'Selesai' ? 'Pending' : 'Selesai'
+    const next = URUTAN_STATUS[(URUTAN_STATUS.indexOf(item.status) + 1) % URUTAN_STATUS.length]
+    const newStatus: AspirationStatus = next ?? 'Pending'
     try {
       if (backendOnline) {
         await updateAspirationStatus(item.id, newStatus)
@@ -191,17 +213,15 @@ export default function AdminDashboard() {
   // Export seluruh aspirasi; API membatasi tiap halaman maksimal 100 baris.
   const exportAspirationsCSV = async () => {
     try {
-      const semua = [] as Aspiration[]
-      let page = 1
-      while (true) {
-        const batch = await getAspirations({ per_page: 100, page })
-        semua.push(...batch)
-        if (batch.length < 100) break
-        page += 1
-      }
+      const semua = await ambilSemua(getAspirations)
 
       const headers = ['ID', 'Nama', 'NIM', 'Kategori', 'Status', 'Tanggal', 'Pesan']
-      const csvField = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`
+      // Awalan = + - @ (dan tab/CR) dibaca Excel sebagai rumus: beri kutip tunggal.
+      const csvField = (value: unknown) => {
+        const teks = String(value ?? '')
+        const aman = /^[=+\-@\t\r]/.test(teks) ? `'${teks}` : teks
+        return `"${aman.replace(/"/g, '""')}"`
+      }
       const rows = semua.map((a) => [
         a.id,
         a.name,
@@ -238,6 +258,8 @@ export default function AdminDashboard() {
       author: 'Humas HMTP',
       excerpt: '',
       content: '',
+      read_time: '',
+      gradient: '',
     })
     setIsNewsModalOpen(true)
   }
@@ -250,6 +272,8 @@ export default function AdminDashboard() {
       author: article.author || 'Humas HMTP',
       excerpt: article.excerpt || '',
       content: article.content || '',
+      read_time: article.read_time || '',
+      gradient: article.gradient || '',
     })
     setIsNewsModalOpen(true)
   }
@@ -360,7 +384,7 @@ export default function AdminDashboard() {
                   {backendOnline ? '● API Online' : '○ Mode Demo / Menunggu API'}
                 </span>
               </div>
-              <p className="text-[11px] text-gray-400">Kabinet Adhikara Karsa</p>
+              <p className="text-[11px] text-gray-400">Kabinet {namaKabinet}</p>
             </div>
           </div>
 
@@ -602,9 +626,9 @@ export default function AdminDashboard() {
                   onClick={() => handleToggleAspirationStatus(selectedAspiration)}
                   className="px-4 py-2 rounded-xl bg-primary text-black font-semibold text-xs hover:bg-yellow-400 transition-colors cursor-pointer"
                 >
-                  {selectedAspiration.status === 'Selesai'
-                    ? 'Kembalikan ke Pending'
-                    : 'Tandai Sudah Diproses (Selesai)'}
+                  {selectedAspiration.status === 'Pending' && 'Tandai Sudah Diproses (Selesai)'}
+                  {selectedAspiration.status === 'Selesai' && 'Arsipkan'}
+                  {selectedAspiration.status === 'Arsip' && 'Kembalikan ke Pending'}
                 </button>
                 <button
                   type="button"
@@ -689,6 +713,33 @@ export default function AdminDashboard() {
                     onChange={(e) => setNewsFormData({ ...newsFormData, author: e.target.value })}
                     className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-primary"
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-gray-300 font-semibold mb-1" htmlFor="field-admindashboard-6">Waktu Baca</label>
+                  <input
+                    id="field-admindashboard-6"
+                    type="text"
+                    placeholder="3 menit"
+                    value={newsFormData.read_time ?? ''}
+                    onChange={(e) => setNewsFormData({ ...newsFormData, read_time: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-primary"
+                  />
+                  <p className="text-[10px] text-gray-500 mt-1">Format: angka + menit/detik/jam.</p>
+                </div>
+                <div>
+                  <label className="block text-gray-300 font-semibold mb-1" htmlFor="field-admindashboard-7">Gradasi Kartu</label>
+                  <input
+                    id="field-admindashboard-7"
+                    type="text"
+                    placeholder="from-amber-600/30 to-yellow-500/25"
+                    value={newsFormData.gradient ?? ''}
+                    onChange={(e) => setNewsFormData({ ...newsFormData, gradient: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-primary"
+                  />
+                  <p className="text-[10px] text-gray-500 mt-1">Kelas Tailwind: from-… to-…</p>
                 </div>
               </div>
 

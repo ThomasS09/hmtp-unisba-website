@@ -8,9 +8,12 @@ interface Props {
   showToast: (msg: string, jenis?: 'ok' | 'error') => void
 }
 
-const FIELDS: { key: keyof Contact; label: string; placeholder: string; type?: string }[] = [
+const FIELDS: { key: keyof Contact; label: string; placeholder: string; type?: string; rows?: number }[] = [
   { key: 'email', label: 'Email Resmi', placeholder: 'hmtp.adhikarakarsa@gmail.com', type: 'email' },
   { key: 'website', label: 'Website', placeholder: 'https://hmtpunisba.com' },
+  { key: 'whatsapp', label: 'Nomor WhatsApp Humas', placeholder: '+62 812-1414-1983' },
+  { key: 'google_form', label: 'Tautan Google Form Aspirasi', placeholder: 'https://forms.gle/xxxxxxxx' },
+  { key: 'address', label: 'Alamat Sekretariat', placeholder: 'Sekretariat HMTP UNISBA, Gedung Student Center UNISBA, Jl. Tamansari No. 1, Bandung.', rows: 3 },
   { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/hmtpunisba' },
   { key: 'tiktok', label: 'TikTok', placeholder: 'https://tiktok.com/@hmtpunisba' },
   { key: 'youtube', label: 'YouTube', placeholder: 'https://youtube.com/@hmtpunisba' },
@@ -22,6 +25,9 @@ export default function ContactsTab({ showToast }: Props) {
   const [formData, setFormData] = useState({
     email: '',
     website: '',
+    whatsapp: '',
+    google_form: '',
+    address: '',
     instagram: '',
     tiktok: '',
     youtube: '',
@@ -35,6 +41,9 @@ export default function ContactsTab({ showToast }: Props) {
         setFormData({
           email: data.email || '',
           website: data.website || '',
+          whatsapp: data.whatsapp || '',
+          google_form: data.google_form || '',
+          address: data.address || '',
           instagram: data.instagram || '',
           tiktok: data.tiktok || '',
           youtube: data.youtube || '',
@@ -82,17 +91,28 @@ export default function ContactsTab({ showToast }: Props) {
         <form onSubmit={handleSubmit} className="glass-panel p-6 rounded-2xl border border-white/10 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {FIELDS.map((f) => (
-              <div key={f.key} className="space-y-1.5">
+              <div key={f.key} className={f.rows ? 'sm:col-span-2 space-y-1.5' : 'space-y-1.5'}>
                 <label className="text-xs font-semibold uppercase text-gray-300" htmlFor={`kontak-${f.key}`}>{f.label}</label>
-                <input
-                  id={`kontak-${f.key}`}
-                  type={f.type || 'text'}
-                  required={f.key === 'email'}
-                  value={formData[f.key as keyof typeof formData]}
-                  onChange={(e) => setFormData({ ...formData, [f.key]: e.target.value })}
-                  placeholder={f.placeholder}
-                  className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-xs sm:text-sm focus:border-primary/50 focus:outline-none"
-                />
+                {f.rows ? (
+                  <textarea
+                    id={`kontak-${f.key}`}
+                    rows={f.rows}
+                    value={formData[f.key as keyof typeof formData]}
+                    onChange={(e) => setFormData({ ...formData, [f.key]: e.target.value })}
+                    placeholder={f.placeholder}
+                    className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-xs sm:text-sm focus:border-primary/50 focus:outline-none resize-none"
+                  />
+                ) : (
+                  <input
+                    id={`kontak-${f.key}`}
+                    type={f.type || 'text'}
+                    required={f.key === 'email'}
+                    value={formData[f.key as keyof typeof formData]}
+                    onChange={(e) => setFormData({ ...formData, [f.key]: e.target.value })}
+                    placeholder={f.placeholder}
+                    className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-xs sm:text-sm focus:border-primary/50 focus:outline-none"
+                  />
+                )}
               </div>
             ))}
           </div>

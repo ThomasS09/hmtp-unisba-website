@@ -53,6 +53,38 @@ paths:
                         properties:
                           visi: { type: array, items: { type: string } }
                           misi: { type: array, items: { type: string } }
+                          sejarah: { type: array, items: { type: string } }
+                          logo: { type: array, items: { type: string } }
+                          sambutan: { type: array, items: { type: string } }
+                          timeline:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                id: { type: integer }
+                                heading: { type: string, nullable: true }
+                                subheading: { type: string, nullable: true }
+                                note: { type: string, nullable: true }
+                                body: { type: string }
+                          logo_elemen:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                id: { type: integer }
+                                heading: { type: string, nullable: true }
+                                subheading: { type: string, nullable: true }
+                                note: { type: string, nullable: true }
+                                body: { type: string }
+                      settings:
+                        type: object
+                        description: Teks beranda (key mengikuti SiteSetting::DEFAULTS).
+                        properties:
+                          hero_badge: { type: string }
+                          hero_title: { type: string }
+                          hero_desc: { type: string }
+                          hero_cta_primary: { type: string }
+                          hero_cta_secondary: { type: string }
                       cabinet:
                         allOf: [{ $ref: '#/components/schemas/Kabinet' }]
                         nullable: true
@@ -68,6 +100,10 @@ paths:
                       programs:
                         type: array
                         items: { $ref: '#/components/schemas/Proker' }
+                      news:
+                        type: array
+                        description: 10 artikel terbaru; artikel lama lewat GET /news.
+                        items: { $ref: '#/components/schemas/Berita' }
                       contact:
                         allOf: [{ $ref: '#/components/schemas/Kontak' }]
                         nullable: true
@@ -579,7 +615,7 @@ paths:
                 kelompok: { type: string, enum: [Pengurus Inti, Ketua Bidang] }
                 position: { type: string, example: Ketua Himpunan }
                 name: { type: string, example: Farrel Danandyaka Hidayat }
-                npm: { type: string, maxLength: 50, example: "10070123029" }
+                npm: { type: string, maxLength: 50, example: "10070123001" }
                 sort_order: { type: integer }
                 photo: { type: string, format: binary, description: "JPG/PNG, maksimal 4 MB" }
       responses:
@@ -754,19 +790,23 @@ paths:
         '401': { $ref: '#/components/responses/TidakTerautentikasi' }
     post:
       tags: [Profil]
-      summary: 🔒 Tambah butir visi/misi
+      summary: 🔒 Tambah butir visi/misi/timeline
+      description: |
+        Kirim JSON untuk butir teks, atau multipart/form-data bila mengunggah
+        foto kartu timeline (field `image`).
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
+            schema: { $ref: '#/components/schemas/ButirProfilInput' }
+          multipart/form-data:
             schema:
-              type: object
-              required: [type, body]
-              properties:
-                type: { type: string, enum: [visi, misi] }
-                body: { type: string, minLength: 5, maxLength: 2000 }
-                sort_order: { type: integer, minimum: 0 }
+              allOf:
+                - $ref: '#/components/schemas/ButirProfilInput'
+                - type: object
+                  properties:
+                    image: { type: string, format: binary }
       responses:
         '201': { description: Butir dibuat }
         '422':
@@ -779,7 +819,10 @@ paths:
   /profile-items/{id}:
     put:
       tags: [Profil]
-      summary: 🔒 Ubah butir visi/misi
+      summary: 🔒 Ubah butir visi/misi/timeline
+      description: |
+        JSON untuk butir teks. Untuk mengganti foto timeline kirim
+        multipart/form-data (field `image`).
       security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -787,13 +830,14 @@ paths:
         required: true
         content:
           application/json:
+            schema: { $ref: '#/components/schemas/ButirProfilInput' }
+          multipart/form-data:
             schema:
-              type: object
-              required: [type, body]
-              properties:
-                type: { type: string, enum: [visi, misi] }
-                body: { type: string }
-                sort_order: { type: integer }
+              allOf:
+                - $ref: '#/components/schemas/ButirProfilInput'
+                - type: object
+                  properties:
+                    image: { type: string, format: binary }
       responses:
         '200': { description: Butir diperbarui }
         '401': { $ref: '#/components/responses/TidakTerautentikasi' }
@@ -838,15 +882,28 @@ paths:
               type: object
               required: [email]
               properties:
-                website: { type: string, nullable: true, example: HMTPUNISBA.com }
+                website:
+                  type: string
+                  nullable: true
+                  format: uri
+                  pattern: '^https://'
+                  example: https://hmtpunisba.com
                 email: { type: string, format: email, example: hmtp.adhikarakarsa@gmail.com }
+                whatsapp: { type: string, nullable: true, example: "+62 812-1414-1983" }
+                google_form:
+                  type: string
+                  nullable: true
+                  format: uri
+                  pattern: '^https://'
+                  example: https://forms.gle/abc
+                address: { type: string, nullable: true, example: Sekretariat HMTP UNISBA, Bandung }
                 instagram: { type: string, nullable: true, example: "@hmtpunisba" }
                 tiktok: { type: string, nullable: true, example: "@hmtp.unisba" }
                 youtube: { type: string, nullable: true, example: HMTP UNISBA }
       responses:
         '200': { description: Kontak diperbarui }
         '422':
-          description: Email tidak valid atau kosong
+          description: Email tidak valid, URL bukan https://, atau isian kosong
           content:
             application/json:
               schema: { $ref: '#/components/schemas/GalatValidasi' }
@@ -940,6 +997,9 @@ components:
         id: { type: integer }
         name: { type: string, example: Bidang Medkominfo }
         slug: { type: string, example: bidang-medkominfo }
+        icon: { type: string, nullable: true, example: "📢" }
+        description: { type: string, nullable: true }
+        sort_order: { type: integer }
 
     Pengurus:
       type: object
@@ -1012,16 +1072,34 @@ components:
       type: object
       properties:
         id: { type: integer }
-        type: { type: string, enum: [visi, misi] }
+        type: { type: string, enum: [visi, misi, sejarah, logo, sambutan, timeline, logo-elemen] }
+        heading: { type: string, nullable: true }
+        subheading: { type: string, nullable: true }
+        note: { type: string, nullable: true }
+        image_url: { type: string, nullable: true }
         body: { type: string }
         sort_order: { type: integer }
+
+    ButirProfilInput:
+      type: object
+      required: [type, body]
+      properties:
+        type: { type: string, enum: [visi, misi, sejarah, logo, sambutan, timeline, logo-elemen] }
+        heading: { type: string, maxLength: 120 }
+        subheading: { type: string, maxLength: 160 }
+        note: { type: string, maxLength: 200 }
+        body: { type: string, minLength: 5, maxLength: 2000 }
+        sort_order: { type: integer, minimum: 0 }
 
     Kontak:
       type: object
       properties:
         id: { type: integer }
-        website: { type: string, nullable: true }
+        website: { type: string, nullable: true, format: uri }
         email: { type: string, format: email }
+        whatsapp: { type: string, nullable: true, example: "+62 812-1414-1983" }
+        google_form: { type: string, nullable: true, format: uri }
+        address: { type: string, nullable: true }
         instagram: { type: string, nullable: true }
         tiktok: { type: string, nullable: true }
         youtube: { type: string, nullable: true }

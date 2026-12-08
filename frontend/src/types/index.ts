@@ -19,6 +19,8 @@ export interface NewsInput {
   author: string
   excerpt: string
   content: string
+  read_time?: string
+  gradient?: string
 }
 
 export type AspirationCategory = 'Saran' | 'Kritik' | 'Akademik' | 'Kegiatan' | string
@@ -43,6 +45,8 @@ export interface AspirationInput {
   category: string
   message: string
   is_anonymous?: boolean
+  // Honeypot anti-bot; pengunjung asli tidak pernah mengisinya.
+  website_url?: string
 }
 
 // visi/misi/narasi = paragraf polos (pakai `body` saja).
@@ -62,6 +66,8 @@ export interface ProfileItem {
   heading?: string | null
   subheading?: string | null
   note?: string | null
+  image_path?: string | null
+  image_url?: string | null
   body: string
   sort_order: number
 }
@@ -99,6 +105,8 @@ export interface Department {
   id: number
   name: string
   slug: string
+  icon?: string | null
+  description?: string | null
   sort_order: number
   programs_count?: number
 }
@@ -137,6 +145,9 @@ export interface Contact {
   id?: number
   website?: string | null
   email: string
+  whatsapp?: string | null
+  google_form?: string | null
+  address?: string | null
   instagram?: string | null
   tiktok?: string | null
   youtube?: string | null

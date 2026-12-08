@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import logo from '../assets/logo.jpg'
+import logoLokal from '../assets/logo.jpg'
+import { useSiteData } from '../hooks/useSiteData'
 
 interface MenuItem {
   name: string
@@ -13,6 +14,9 @@ interface MenuGroup {
 }
 
 export default function Navbar() {
+  const { data } = useSiteData()
+  // Logo kabinet dari admin; kalau belum diunggah pakai berkas bawaan.
+  const logo = data?.cabinet?.logo_url || logoLokal
   const [isOpen, setIsOpen] = useState(false)
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
   const [scrolled, setScrolled] = useState(false)
