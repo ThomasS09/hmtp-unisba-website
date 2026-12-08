@@ -79,8 +79,8 @@ function PengurusCard({ member }: { member: Member }) {
       <p className="font-inter text-xs text-primary font-semibold uppercase tracking-wider mb-2">
         {member.position}
       </p>
-      {member.department && (
-        <p className="font-inter text-xs text-gray-400 leading-relaxed">{member.department}</p>
+      {member.npm && (
+        <p className="font-inter text-xs text-gray-400 tracking-wider">NPM {member.npm}</p>
       )}
     </div>
   )

@@ -26,7 +26,8 @@ salah, cukup kosongkan / isi ulang — halaman tidak akan rusak.
 2. **Profil & Narasi → Sambutan** — 1 paragraf tentang kabinet yang menjabat.
 3. **Profil & Narasi → Visi** lalu **Misi** — satu butir satu kalimat.
 4. **Bidang** — daftar bidang kerja (Kesekretariatan, Medkominfo, dst).
-5. **Pengurus** — foto, nama, jabatan, kelompok (Pengurus Inti / Ketua Bidang).
+5. **Pengurus** — foto, nama, jabatan, NPM (tampil di kartu publik), kelompok
+   (Pengurus Inti / Ketua Bidang).
    Ada pilihan kabinet di kanan atas: pakai itu untuk membuka kabinet arsip dan
    memperbaiki pengurusnya tanpa harus mengaktifkan kabinet tersebut.
 6. **Proker & Aker** — program kerja per bidang.

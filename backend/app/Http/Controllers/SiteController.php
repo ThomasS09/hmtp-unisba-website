@@ -88,6 +88,8 @@ class SiteController extends Controller
                 'kelompok' => $m->kelompok,
                 'position' => $m->position,
                 'name' => $m->name,
+                // NPM ditampilkan di kartu pengurus sesuai permintaan pengurus.
+                'npm' => $m->npm,
                 'department' => $m->department?->name,
                 'department_slug' => $m->department?->slug,
                 'photo_url' => $m->photo_url,

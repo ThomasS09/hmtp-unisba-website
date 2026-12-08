@@ -73,12 +73,10 @@ class HmtpSiteTest extends TestCase
                 ],
             ]);
 
-        // Verifikasi NPM tidak bocor di publik
+        // NPM tampil di kartu pengurus halaman publik (permintaan pengurus).
         $data = $response->json('data.members');
         $this->assertNotEmpty($data);
-        foreach ($data as $member) {
-            $this->assertArrayNotHasKey('npm', $member);
-        }
+        $this->assertSame('10070123002', $data[0]['npm']);
 
         // Bidang pengurus diratakan jadi string, bukan objek
         $this->assertSame('Medkominfo', $data[0]['department']);

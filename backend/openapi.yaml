@@ -1023,6 +1023,7 @@ components:
         kelompok: { type: string }
         position: { type: string }
         name: { type: string }
+        npm: { type: string, nullable: true, description: Ditampilkan di kartu pengurus halaman publik. }
         department: { type: string, nullable: true }
         department_slug: { type: string, nullable: true }
         photo_url: { type: string, nullable: true }
