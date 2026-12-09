@@ -12,6 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Di balik proxy (Railway, Vercel, Nginx TLS) Laravel harus percaya
+        // header X-Forwarded-* agar asset() menghasilkan https:// dan bukan
+        // http:// — tanpa ini semua foto diblokir browser sebagai mixed content.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
