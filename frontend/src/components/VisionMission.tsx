@@ -40,12 +40,6 @@ export default function VisionMission() {
                 </h3>
               ))}
             </div>
-
-            <div className="border-t border-white/10 pt-6 mt-8 flex items-center gap-4">
-              <span className="text-xs font-inter text-gray-500">
-                HMTP UNISBA {data?.cabinet?.period ?? ''}
-              </span>
-            </div>
           </div>
 
           {/* Right Block: Mission */}
