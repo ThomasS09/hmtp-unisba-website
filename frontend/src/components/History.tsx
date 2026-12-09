@@ -54,9 +54,9 @@ const timelineData: TimelineItem[] = [
 // Ikon/gambar tidak diisi admin; dipakai bergiliran supaya kartu tetap hidup.
 const IKON = ['🏛️', '🛡️', '⚒️', '🚀', '📜', '⛏️']
 
-// Foto bawaan hanya cadangan: kalau admin sudah mengunggah foto per kartu,
-// foto itu yang dipakai.
-const GAMBAR_CADANGAN = [picture1, picture2]
+// Foto cadangan hanya dipakai oleh timeline bawaan (lihat timelineData di atas);
+// kartu buatan admin tanpa foto dibiarkan tanpa foto, supaya gambar lama tidak
+// tampil tidak nyambung dengan isi kartunya.
 
 export default function History() {
   const { data } = useSiteData()
@@ -73,7 +73,7 @@ export default function History() {
     desc: it.body,
     note: it.note ?? undefined,
     icon: IKON[i % IKON.length],
-    image: it.image_url || GAMBAR_CADANGAN[i % GAMBAR_CADANGAN.length],
+    image: it.image_url || undefined,
   }))
   const timeline = dariAdmin.length > 0 ? dariAdmin : timelineData
   return (
